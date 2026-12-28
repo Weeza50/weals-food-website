@@ -11,9 +11,21 @@
   function getImg(key) { return IMAGES[key] || key; }
 
   const state = { lang: 'ar', route: 'home', category: 'all', channel: 'all', query: '', slideIdx: { popcorn: 0 }, exhFilter: 'all', lbList: [], lbIdx: 0 };
+  let lastFocusedEl = null;
   try {
-    const savedLang = localStorage.getItem('weals_lang');
-    if (savedLang === 'en' || savedLang === 'ar') state.lang = savedLang;
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlLang = urlParams.get('lang');
+    if (urlLang === 'en' || urlLang === 'ar') {
+      state.lang = urlLang;
+      localStorage.setItem('weals_lang', urlLang);
+    } else {
+      const savedLang = localStorage.getItem('weals_lang');
+      if (savedLang === 'en' || savedLang === 'ar') state.lang = savedLang;
+    }
+    const urlCat = urlParams.get('cat');
+    if (urlCat && ['all', 'grill', 'egyptian', 'coatings', 'stocks', 'snacks'].includes(urlCat)) {
+      state.category = urlCat;
+    }
   } catch (e) {}
 
   function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || key; }
@@ -27,19 +39,51 @@
     window.__wealsToastTimer = setTimeout(() => el.classList.remove('show'), 4200);
   }
 
+  function syncBodyScrollLock() {
+    const modalOpen = document.getElementById('appModal')?.classList.contains('open');
+    const lbOpen = document.getElementById('exhLightbox')?.classList.contains('open');
+    document.body.classList.toggle('no-scroll', Boolean(modalOpen || lbOpen));
+  }
+
+  function getFocusable(container) {
+    if (!container) return [];
+    return Array.from(container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter((el) => el.offsetParent !== null);
+  }
+
   function openModal(title, html) {
     const modal = document.getElementById('appModal');
     const titleEl = document.getElementById('modalTitle');
     const bodyEl = document.getElementById('modalBody');
     if (!modal || !titleEl || !bodyEl) return;
+    lastFocusedEl = document.activeElement;
     titleEl.textContent = title;
     bodyEl.innerHTML = html;
     modal.classList.add('open');
+    syncBodyScrollLock();
+    const closeBtn = document.getElementById('modalClose');
+    if (closeBtn) closeBtn.focus();
   }
 
   function closeModal() {
     const modal = document.getElementById('appModal');
-    if (modal) modal.classList.remove('open');
+    if (!modal || !modal.classList.contains('open')) return;
+    modal.classList.remove('open');
+    syncBodyScrollLock();
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
+  }
+
+  function closeMobileMenu() {
+    const nav = document.getElementById('mainNav');
+    const toggle = document.getElementById('menuToggle');
+    if (nav) nav.classList.remove('open');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.textContent = '☰';
+    }
   }
 
   function applyLanguage() {
@@ -47,6 +91,11 @@
     document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
     const langLabel = document.getElementById('langLabel');
     if (langLabel) langLabel.textContent = t('lang_toggle');
+
+    const prevBtn = document.getElementById('exhLbPrev');
+    const nextBtn = document.getElementById('exhLbNext');
+    if (prevBtn) prevBtn.textContent = state.lang === 'ar' ? '›' : '‹';
+    if (nextBtn) nextBtn.textContent = state.lang === 'ar' ? '‹' : '›';
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
@@ -84,9 +133,9 @@
     return `
       <div class="card-slider" data-slider-box="${p.id}-${context}">
         <div class="slider-stage">
-          <button type="button" class="slider-btn prev" data-slide-prod="${p.id}" data-slide-dir="-1" data-slide-ctx="${context}" aria-label="Previous flavor">‹</button>
+          <button type="button" class="slider-btn prev" data-slide-prod="${p.id}" data-slide-dir="-1" data-slide-ctx="${context}" aria-label="${isAr ? 'النكهة السابقة' : 'Previous flavor'}">${isAr ? '›' : '‹'}</button>
           <img src="${getImg(cur.img)}" alt="${label}" loading="lazy" style="${context === 'modal' ? 'max-height:280px;width:auto;' : ''}">
-          <button type="button" class="slider-btn next" data-slide-prod="${p.id}" data-slide-dir="1" data-slide-ctx="${context}" aria-label="Next flavor">›</button>
+          <button type="button" class="slider-btn next" data-slide-prod="${p.id}" data-slide-dir="1" data-slide-ctx="${context}" aria-label="${isAr ? 'النكهة التالية' : 'Next flavor'}">${isAr ? '‹' : '›'}</button>
         </div>
         <div class="slider-pills">${pills}</div>
       </div>`;
@@ -321,20 +370,33 @@
   }
 
   function openLightbox(photoId) {
-    const pool = (state.route === 'exhibitions' && state.exhFilter !== 'all')
+    const onExhPage = Boolean(document.getElementById('exhibitionsGrid')) || state.route === 'exhibitions';
+    const pool = (onExhPage && state.exhFilter !== 'all')
       ? EXHIBITIONS.filter((x) => x.event === state.exhFilter)
       : EXHIBITIONS;
     const idx = pool.findIndex((x) => x.id === photoId);
     state.lbList = idx >= 0 ? pool : EXHIBITIONS;
     state.lbIdx = idx >= 0 ? idx : Math.max(0, EXHIBITIONS.findIndex((x) => x.id === photoId));
+    lastFocusedEl = document.activeElement;
     updateLightboxView();
     const lb = document.getElementById('exhLightbox');
-    if (lb) lb.classList.add('open');
+    if (lb) {
+      lb.classList.add('open');
+      syncBodyScrollLock();
+      const closeBtn = document.getElementById('exhLbClose');
+      if (closeBtn) closeBtn.focus();
+    }
   }
 
   function closeLightbox() {
     const lb = document.getElementById('exhLightbox');
-    if (lb) lb.classList.remove('open');
+    if (!lb || !lb.classList.contains('open')) return;
+    lb.classList.remove('open');
+    syncBodyScrollLock();
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
   }
 
   function stepLightbox(dir) {
@@ -410,6 +472,19 @@
     openModal(isAr ? r.title_ar : r.title_en, html);
   }
 
+  function formatProductRfqText(p, flavorIdx) {
+    if (!p) return '';
+    let label = state.lang === 'ar' ? p.name_ar : p.name_en;
+    if (p.slides && p.slides.length) {
+      const idx = typeof flavorIdx === 'number' && !Number.isNaN(flavorIdx)
+        ? flavorIdx % p.slides.length
+        : (state.slideIdx[p.id] || 0) % p.slides.length;
+      const s = p.slides[idx];
+      label += ' — ' + (state.lang === 'ar' ? s.label_ar : s.label_en);
+    }
+    return (state.lang === 'ar' ? 'طلب عرض سعر جملة/تصدير للمنتج: ' : 'Export/Wholesale RFQ for: ') + label;
+  }
+
   function jumpToRfq(productId) {
     const p = PRODUCTS.find((item) => item.id === productId);
     closeModal();
@@ -417,17 +492,35 @@
       switchRoute('b2b-export');
       const details = document.getElementById('rfqDetails');
       if (details && p) {
-        let label = state.lang === 'ar' ? p.name_ar : p.name_en;
-        if (p.slides && p.slides.length) {
-          const s = p.slides[(state.slideIdx[p.id] || 0) % p.slides.length];
-          label += ' — ' + (state.lang === 'ar' ? s.label_ar : s.label_en);
-        }
-        details.value = (state.lang === 'ar' ? 'طلب عرض سعر جملة/تصدير للمنتج: ' : 'Export/Wholesale RFQ for: ') + label;
+        details.value = formatProductRfqText(p);
         details.focus();
       }
     } else {
-      window.location.href = 'b2b-export.html#rfqForm';
+      const params = new URLSearchParams();
+      if (p) {
+        params.set('product', p.id);
+        if (p.slides && p.slides.length) {
+          params.set('flavor', String((state.slideIdx[p.id] || 0) % p.slides.length));
+        }
+      }
+      const query = params.toString();
+      window.location.href = 'b2b-export.html' + (query ? '?' + query : '') + '#rfqForm';
     }
+  }
+
+  function prefillRfqFromQuery() {
+    const details = document.getElementById('rfqDetails');
+    if (!details || details.value.trim()) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const pid = params.get('product');
+      if (!pid) return;
+      const p = PRODUCTS.find((item) => item.id === pid);
+      if (!p) return;
+      const fParam = params.get('flavor');
+      const flavorIdx = fParam !== null ? parseInt(fParam, 10) : undefined;
+      details.value = formatProductRfqText(p, flavorIdx);
+    } catch (e) {}
   }
 
   document.addEventListener('click', (e) => {
@@ -488,7 +581,13 @@
     if (e.target.id === 'exhLbPrev') { stepLightbox(-1); return; }
     if (e.target.id === 'exhLbNext') { stepLightbox(1); return; }
     if (e.target.id === 'exhLbClose' || e.target.id === 'exhLightbox') { closeLightbox(); return; }
-    if (e.target.id === 'modalClose' || e.target.id === 'appModal') closeModal();
+    if (e.target.id === 'modalClose' || e.target.id === 'appModal') { closeModal(); return; }
+    const navEl = document.getElementById('mainNav');
+    if (navEl && navEl.classList.contains('open')) {
+      if (e.target.closest('.main-nav .nav-link') || !e.target.closest('.site-header')) {
+        closeMobileMenu();
+      }
+    }
   });
 
   const langToggle = document.getElementById('langToggle');
@@ -506,6 +605,7 @@
       if (!nav) return;
       const open = nav.classList.toggle('open');
       menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menuToggle.textContent = open ? '✕' : '☰';
     });
   }
   const channelFilter = document.getElementById('channelFilter');
@@ -513,14 +613,89 @@
   const productSearch = document.getElementById('productSearch');
   if (productSearch) productSearch.addEventListener('input', (e) => { state.query = e.target.value; renderCatalog(); });
 
+  function clearFieldError(input) {
+    input.classList.remove('is-invalid');
+    input.removeAttribute('aria-invalid');
+    const group = input.closest('.form-group');
+    const err = group && group.querySelector('.field-error');
+    if (err) err.remove();
+  }
+
+  function validateFormWithErrors(form) {
+    const isAr = state.lang === 'ar';
+    form.querySelectorAll('.field-error').forEach((el) => el.remove());
+    form.querySelectorAll('.is-invalid').forEach((el) => {
+      el.classList.remove('is-invalid');
+      el.removeAttribute('aria-invalid');
+    });
+    const invalidFields = Array.from(form.querySelectorAll(':invalid'));
+    if (!invalidFields.length) return true;
+    invalidFields.forEach((field) => {
+      field.classList.add('is-invalid');
+      field.setAttribute('aria-invalid', 'true');
+      const group = field.closest('.form-group');
+      if (group) {
+        const msg = document.createElement('span');
+        msg.className = 'field-error';
+        msg.setAttribute('role', 'alert');
+        msg.textContent = field.type === 'checkbox'
+          ? (isAr ? 'يرجى الموافقة للمتابعة.' : 'Please check this box to continue.')
+          : (isAr ? 'هذا الحقل مطلوب.' : 'This field is required.');
+        group.appendChild(msg);
+      }
+    });
+    invalidFields[0].focus();
+    return false;
+  }
+
+  document.addEventListener('input', (e) => {
+    if (e.target.matches && e.target.matches('.form-control.is-invalid, input.is-invalid')) {
+      if (e.target.checkValidity()) clearFieldError(e.target);
+    }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.matches && e.target.matches('.form-control.is-invalid, input.is-invalid')) {
+      if (e.target.checkValidity()) clearFieldError(e.target);
+    }
+  });
+
+  function buildWhatsAppLink(lines) {
+    return 'https://wa.me/201006821800?text=' + encodeURIComponent(lines.filter(Boolean).join('\n'));
+  }
+
   ['rfqForm', 'contactForm'].forEach((formId) => {
     const form = document.getElementById(formId);
     if (!form) return;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!form.checkValidity()) {
-        showToast(state.lang === 'ar' ? 'يرجى استكمال الحقول المطلوبة أولاً.' : 'Please complete all required fields.');
+      const isAr = state.lang === 'ar';
+      if (!validateFormWithErrors(form)) {
+        showToast(isAr ? 'يرجى استكمال الحقول المطلوبة المظللة باللون الأحمر.' : 'Please complete the highlighted required fields.');
         return;
+      }
+      const lines = formId === 'rfqForm'
+        ? [
+            isAr ? 'طلب عرض سعر B2B / تصدير (Weal\'s Food):' : 'B2B / Export RFQ (Weal\'s Food):',
+            `${isAr ? 'الاسم والشركة:' : 'Name & Company:'} ${document.getElementById('rfqName')?.value.trim() || ''}`,
+            `${isAr ? 'الدولة:' : 'Country:'} ${document.getElementById('rfqCountry')?.value.trim() || ''}`,
+            `${isAr ? 'الهاتف:' : 'Phone:'} ${document.getElementById('rfqPhone')?.value.trim() || ''}`,
+            `${isAr ? 'نوع الطلب:' : 'Type:'} ${document.getElementById('rfqType')?.selectedOptions[0]?.textContent.trim() || ''}`,
+            `${isAr ? 'التفاصيل:' : 'Details:'} ${document.getElementById('rfqDetails')?.value.trim() || ''}`
+          ]
+        : [
+            isAr ? 'رسالة تواصل عبر موقع ويلز فوود:' : 'Website Contact Message (Weal\'s Food):',
+            `${isAr ? 'الاسم:' : 'Name:'} ${document.getElementById('cName')?.value.trim() || ''}`,
+            `${isAr ? 'الهاتف:' : 'Phone:'} ${document.getElementById('cPhone')?.value.trim() || ''}`,
+            `${isAr ? 'الموضوع:' : 'Subject:'} ${document.getElementById('cTopic')?.selectedOptions[0]?.textContent.trim() || ''}`,
+            `${isAr ? 'الرسالة:' : 'Message:'} ${document.getElementById('cMsg')?.value.trim() || ''}`
+          ];
+      const waHref = buildWhatsAppLink(lines);
+      const confirmBox = document.getElementById(formId === 'rfqForm' ? 'rfqConfirmBox' : 'contactConfirmBox');
+      if (confirmBox) {
+        confirmBox.innerHTML = `
+          <p style="margin:0 0 0.65rem;font-weight:700;font-size:0.9rem;">${escapeHtml(t('form_success'))}</p>
+          <a class="btn btn-sm btn-navy" href="${waHref}" target="_blank" rel="noopener noreferrer">${isAr ? 'إرسال فوري عبر واتساب المبيعات' : 'Send Instantly via Sales WhatsApp'}</a>`;
+        confirmBox.classList.add('show');
       }
       form.reset();
       showToast(t('form_success'));
@@ -563,9 +738,8 @@
   if (recipeForm) {
     recipeForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!recipeForm.checkValidity()) {
+      if (!validateFormWithErrors(recipeForm)) {
         showToast(state.lang === 'ar' ? 'يرجى استكمال الحقول المطلوبة والموافقة على المراجعة أولاً.' : 'Please complete all required fields and accept the review consent.');
-        recipeForm.reportValidity && recipeForm.reportValidity();
         return;
       }
       const prodSelect = document.getElementById('recProduct');
@@ -602,15 +776,48 @@
   document.addEventListener('keydown', (e) => {
     const lb = document.getElementById('exhLightbox');
     if (lb && lb.classList.contains('open')) {
-      if (e.key === 'Escape') closeLightbox();
-      else if (e.key === 'ArrowLeft') stepLightbox(-1);
-      else if (e.key === 'ArrowRight') stepLightbox(1);
+      if (e.key === 'Escape') { closeLightbox(); return; }
+      const isRtl = document.documentElement.dir === 'rtl';
+      if (e.key === 'ArrowLeft') { stepLightbox(isRtl ? 1 : -1); return; }
+      if (e.key === 'ArrowRight') { stepLightbox(isRtl ? -1 : 1); return; }
+      if (e.key === 'Tab') {
+        const focusables = getFocusable(lb);
+        if (focusables.length) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      }
       return;
     }
-    if (e.key === 'Escape') closeModal();
+    const modal = document.getElementById('appModal');
+    if (modal && modal.classList.contains('open')) {
+      if (e.key === 'Escape') { closeModal(); return; }
+      if (e.key === 'Tab') {
+        const focusables = getFocusable(modal);
+        if (focusables.length) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      closeMobileMenu();
+    }
   });
 
+  if (state.category !== 'all') {
+    document.querySelectorAll('#categoryFilters .filter-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-cat') === state.category);
+    });
+  }
+
   applyLanguage();
+  prefillRfqFromQuery();
   if (MODE === 'spa') {
     const initialHash = (window.location.hash || '#home').replace('#', '');
     switchRoute(initialHash);

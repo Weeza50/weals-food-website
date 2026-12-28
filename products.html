@@ -37,7 +37,7 @@
     <div class="container topbar-inner">
       <div class="topbar-items">
         <span class="topbar-badge" data-i18n="topbar_tag">خلطات من أم الدنيا لكل الدنيا</span>
-        <span class="topbar-item" data-i18n="topbar_loc">مدينة بدر، القاهرة • مصر</span>
+        <span class="topbar-item topbar-loc" data-i18n="topbar_loc">مدينة بدر، القاهرة • مصر</span>
       </div>
       <div class="topbar-items">
         <a class="topbar-item" href="tel:+201000104616"><bdi dir="ltr">+20 10 00104616</bdi></a>
@@ -75,8 +75,8 @@
   <main id="mainContent">
     <section class="page-banner">
       <div class="container">
-        <div class="breadcrumb"><span data-i18n="nav_home">الرئيسية</span> <span>/</span> <span
-            data-i18n="nav_products">المنتجات</span></div>
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html" data-i18n="nav_home">الرئيسية</a> <span aria-hidden="true">/</span> <span aria-current="page"
+            data-i18n="nav_products">المنتجات</span></nav>
         <h1 data-ar="كتالوج منتجات ويلز فوود — كل منتج على حدة" data-en="Weal's Food Individual Product Catalog">كتالوج
           منتجات ويلز فوود — كل منتج على حدة</h1>
         <p data-ar="تصفح كل منتج بعبوته الأصلية ومواصفاته الخاصة للتجزئة (B2C) والجملة والمطاعم (B2B) مع إمكانية البحث والفلترة الفورية."
@@ -159,17 +159,17 @@
       <div>
         <h3 class="footer-title" data-i18n="footer_products_h">أبرز المنتجات</h3>
         <ul class="footer-links">
-          <li><span data-ar="تتبيلة المشويات (Mix Grill)" data-en="Mix Grill Seasoning">تتبيلة المشويات (Mix
-              Grill)</span></li>
-          <li><span data-ar="تتبيلة كفتة الحاتي (Kofta Mix)" data-en="El-Haty Kofta Mix">تتبيلة كفتة الحاتي (Kofta
-              Mix)</span></li>
-          <li><span data-ar="خلطة البانيه المقرمش (Fresh Crunch)" data-en="Fresh Crunch Pane Mix">خلطة البانيه المقرمش
-              (Fresh Crunch)</span></li>
-          <li><span data-ar="صوص البشاميل بالكريمة" data-en="Creamy Béchamel Mix">صوص البشاميل بالكريمة</span></li>
-          <li><span data-ar="مرقة الدجاج • مرقة اللحم البقري" data-en="Chicken Stock • Beef Stock">مرقة الدجاج • مرقة
-              اللحم البقري</span></li>
-          <li><span data-ar="الملوخية • المحشي • السبع بهارات • الكبسة"
-              data-en="Molokhia • Mahshi • Seven Spices • Kabsa">الملوخية • المحشي • السبع بهارات • الكبسة</span></li>
+          <li><a href="products.html#prod-mix-grill" data-ar="تتبيلة المشويات (Mix Grill)" data-en="Mix Grill Seasoning">تتبيلة المشويات (Mix
+              Grill)</a></li>
+          <li><a href="products.html#prod-kofta-haty" data-ar="تتبيلة كفتة الحاتي (Kofta Mix)" data-en="El-Haty Kofta Mix">تتبيلة كفتة الحاتي (Kofta
+              Mix)</a></li>
+          <li><a href="products.html#prod-fresh-crunch-pane" data-ar="خلطة البانيه المقرمش (Fresh Crunch)" data-en="Fresh Crunch Pane Mix">خلطة البانيه المقرمش
+              (Fresh Crunch)</a></li>
+          <li><a href="products.html#prod-bechamel" data-ar="صوص البشاميل بالكريمة" data-en="Creamy Béchamel Mix">صوص البشاميل بالكريمة</a></li>
+          <li><a href="products.html?cat=stocks" data-ar="مرقة الدجاج • مرقة اللحم البقري" data-en="Chicken Stock • Beef Stock">مرقة الدجاج • مرقة
+              اللحم البقري</a></li>
+          <li><a href="products.html?cat=egyptian" data-ar="الملوخية • المحشي • السبع بهارات • الكبسة"
+              data-en="Molokhia • Mahshi • Seven Spices • Kabsa">الملوخية • المحشي • السبع بهارات • الكبسة</a></li>
         </ul>
       </div>
       <div>
@@ -209,7 +209,7 @@
     <button type="button" class="exh-lb-close" id="exhLbClose" aria-label="Close">×</button>
     <button type="button" class="exh-lb-nav prev" id="exhLbPrev" aria-label="Previous photo">‹</button>
     <div class="exh-lb-stage">
-      <img id="exhLbImg" src="" alt="">
+      <img id="exhLbImg" alt="">
     </div>
     <button type="button" class="exh-lb-nav next" id="exhLbNext" aria-label="Next photo">›</button>
     <div class="exh-lb-caption">
